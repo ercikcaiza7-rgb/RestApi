@@ -42,8 +42,10 @@ builder.Services.AddScoped<CategoriaServicio>();
 builder.Services.AddScoped<IPlatoRepositorio, PlatoRepositorio>();
 builder.Services.AddScoped<PlatoServicio>();
 // QRCodeGenerator se usa para generar códigos QR de las mesas
-builder.Services.AddDbContext<RestauranteContext>(o => o.UseSqlServer(cn));
-// 
+builder.Services.AddDbContext<RestauranteContext>(o =>
+    o.UseSqlServer(cn)
+     .LogTo(Console.WriteLine, LogLevel.Information));
+// Mesas: repositorio y servicio, con inyección de dependencias
 builder.Services.AddScoped<IMesaRepositorio, MesaRepositorio>();
 builder.Services.AddScoped<MesaServicio>();
 // Usuarios: repositorio y servicio, con inyección de dependencias
@@ -54,6 +56,9 @@ builder.Services.AddScoped<TokenServicio>();
 builder.Services.AddScoped<AuthServicio>();
 // validar la autorización según el rol del usuario (Admin o Mesero)
 var jwt = builder.Configuration.GetSection("Jwt");
+// Reportes: repositorio y servicio, con inyección de dependencias
+builder.Services.AddScoped<IReporteRepositorio, ReporteRepositorio>();
+builder.Services.AddScoped<ReporteServicio>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -77,11 +82,30 @@ builder.Services
             RoleClaimType = "role"
         };
     });
+
+// Autorización: políticas por grupo de roles
 builder.Services.AddAuthorizationBuilder()
-    .AddPolicy("SoloAdmin",
-        p => p.RequireRole(Roles.Administrador));
+    .AddPolicy("SoloAdmin",                 
+        p => p.RequireRole(Roles.Administrador))
+    // NUEVAS: una política por grupo de roles
+    .AddPolicy("Personal",
+        p => p.RequireRole(Roles.Administrador,
+                           Roles.Mesero, Roles.Cocina))
+    .AddPolicy("Mesero",
+        p => p.RequireRole(Roles.Mesero))
+    .AddPolicy("Cocina",
+        p => p.RequireRole(Roles.Cocina));
+
+// Antes de builder.Build()
+builder.Services.AddCors(o =>
+  o.AddPolicy("Angular", p => p
+  .WithOrigins("http://localhost:4200")
+  .AllowAnyHeader()
+  .AllowAnyMethod()));
 
 var app = builder.Build();
+// Antes de los Map...
+app.UseCors("Angular");
 
 // NUEVO: en este orden y antes de los Map
 app.UseAuthentication();   // ¿quién eres?   → 401
@@ -109,4 +133,6 @@ app.MapPlatoEndpoints();     // Controla /platos
 app.MapMesaEndpoints();      // Controla /mesas
 app.MapUsuarioEndpoints();   // Controla /usuarios
 app.MapAuthEndpoints();      // Controla /auth
+app.MapReporteEndpoints();    // Controla /reportes
 app.Run();
+ 

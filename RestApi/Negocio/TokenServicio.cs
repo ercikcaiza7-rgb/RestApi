@@ -27,7 +27,7 @@ namespace RestApi.Negocio
                 // PAYLOAD: lo que el token dice del usuario
                 Claims = new Dictionary<string, object>
                 {
-                    ["sub"] = u.Id.ToString(),
+                    ["sub"] = u.Id.ToString(), 
                     ["name"] = u.Nombre,
                     ["email"] = u.Correo,
                     ["role"] = u.Rol

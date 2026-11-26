@@ -1,0 +1,35 @@
+@baseUrl = http://localhost:5218
+
+### 0A. Login Administrador
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "correo": "erick.caiza@itq.edu.ec", "password": "Erick1727@"}
+
+### 0B. Login Mesera
+# @name loginMesero
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "correo": "ana@itq.ec", "password": "Mesero2026*" }
+
+### 1. Administrador con token (200 con datos)
+GET {{baseUrl}}/reportes/dia?fecha=2026-11-26
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 2. Mesero o Cocina con token (403 Forbidden)
+GET {{baseUrl}}/reportes/dia?fecha=2026-11-26
+Authorization: Bearer {{loginMesero.response.body.$.token}}
+
+### 3. Sin token (401 Unauthorized)
+GET {{baseUrl}}/reportes/dia?fecha=2026-11-26
+
+### 4. Fecha sin pedidos (200 con ceros)
+GET {{baseUrl}}/reportes/dia?fecha=2020-01-01
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 5. Fecha con formato incorrecto (400 Bad Request)
+GET {{baseUrl}}/reportes/dia?fecha=26-11-2026
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
