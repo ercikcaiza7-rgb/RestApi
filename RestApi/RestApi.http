@@ -1,4 +1,5 @@
 @RestApi_HostAddress = http://localhost:5218
+@baseUrl = http://localhost:5218
 
 ### Obtener todas las categorías
 GET {{RestApi_HostAddress}}/categorias
@@ -16,3 +17,45 @@ Content-Type: application/json
   "nombre": "Bebidas"
 }
 
+
+### 1. Login Administrador
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "correo": "erick.caiza@itq.edu.ec",
+  "password": "Erick1727@"
+}
+
+### 2. Login Mesero
+# @name loginMesero
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "correo": "ana@itq.ec",
+  "password": "Mesero2026*"
+}
+
+### 3. Login Cocina
+# @name loginCocina
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "correo": "cocina@itq.edu.ec",
+  "password": "Cocina2026*"
+}
+
+### 4. Listar pedidos activos (usando el token de Mesero)
+GET {{baseUrl}}/pedidos/activos
+Authorization: Bearer {{loginMesero.response.body.$.token}}
+
+### 5. Avanzar pedido #1 (Mesero confirma: Pendiente -> Confirmado)
+PATCH {{baseUrl}}/pedidos/1/avanzar
+Authorization: Bearer {{loginMesero.response.body.$.token}}
+
+### 6. Avanzar pedido #1 (Cocina empieza: Confirmado -> EnPreparacion)
+PATCH {{baseUrl}}/pedidos/1/avanzar
+Authorization: Bearer {{loginCocina.response.body.$.token}}

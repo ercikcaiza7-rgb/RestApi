@@ -59,6 +59,10 @@ var jwt = builder.Configuration.GetSection("Jwt");
 // Reportes: repositorio y servicio, con inyección de dependencias
 builder.Services.AddScoped<IReporteRepositorio, ReporteRepositorio>();
 builder.Services.AddScoped<ReporteServicio>();
+// Pedido repositorio
+builder.Services.AddScoped<IPedidoRepositorio, PedidoRepositorio>();
+builder.Services.AddScoped<PedidoServicio>();
+
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -134,5 +138,7 @@ app.MapMesaEndpoints();      // Controla /mesas
 app.MapUsuarioEndpoints();   // Controla /usuarios
 app.MapAuthEndpoints();      // Controla /auth
 app.MapReporteEndpoints();    // Controla /reportes
+app.MapPedidoEndpoints();    // Controla /pedidos
+
 app.Run();
  
