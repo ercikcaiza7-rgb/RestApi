@@ -1,4 +1,5 @@
-﻿using RestApi.Negocio;
+﻿using RestApi.Entidades;
+using RestApi.Negocio;
 
 namespace RestApi.Web
 {
@@ -6,14 +7,25 @@ namespace RestApi.Web
     {
         public static void MapPedidoEndpoints(this WebApplication app)
         {
-            var grupo = app.MapGroup("/pedidos")
-                           .RequireAuthorization("Personal");
+            var grupo = app.MapGroup("/pedidos");
 
-            grupo.MapGet("/activos", (PedidoServicio s) =>
+            // Crear pedido: requiere cualquier usuario logueado (Cliente, Mesero, Admin)
+            grupo.MapPost("/", (CrearPedidoRequest r, PedidoServicio s) =>
+                Respuesta.Manejar(async () =>
+                {
+                    var creado = await s.CrearAsync(r);
+                    return Results.Created($"/pedidos/{creado.Id}", creado);
+                }))
+                .RequireAuthorization();
+
+            // Gestión interna de pedidos: solo Personal
+            var gestion = grupo.MapGroup("").RequireAuthorization("Personal");
+
+            gestion.MapGet("/activos", (PedidoServicio s) =>
                 Respuesta.Manejar(async () =>
                     Results.Ok(await s.ObtenerActivosAsync())));
 
-            grupo.MapPatch("/{id:int}/avanzar", (int id, PedidoServicio s) =>
+            gestion.MapPatch("/{id:int}/avanzar", (int id, PedidoServicio s) =>
                 Respuesta.Manejar(async () =>
                     Results.Ok(await s.AvanzarEstadoAsync(id))));
         }

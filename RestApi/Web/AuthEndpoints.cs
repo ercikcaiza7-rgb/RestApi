@@ -11,19 +11,28 @@ namespace RestApi.Web
         {
             var g = app.MapGroup("/auth");
 
-            // LOGIN: público → 200 con el token, o 401
+            // LOGIN: público -> 200 con el token, o 401
             g.MapPost("/login", async (LoginRequest r, AuthServicio s) =>
                 await s.LoginAsync(r) is { } res
                     ? Results.Ok(res)
                     : Results.Unauthorized());
-            // REGISTRO: solo el administrador crea cuentas
+
+            // REGISTRO CLIENTE: público -> 201 con token y usuario
+            g.MapPost("/registro-cliente", (RegistroClienteRequest r, AuthServicio s) =>
+                Respuesta.Manejar(async () =>
+                {
+                    var res = await s.RegistrarClienteAsync(r);
+                    return Results.Created($"/usuarios/{res.Usuario.Id}", res);
+                }));
+
+            // REGISTRO PERSONAL: solo el administrador crea cuentas internas
             g.MapPost("/registro", (RegistroUsuario r, UsuarioServicio s) =>
                 Respuesta.Manejar(async () =>
                 {
                     var u = await s.RegistrarAsync(r);
                     return Results.Created($"/usuarios/{u.Id}", u);
                 }))
-             .RequireAuthorization("SoloAdmin");
+                .RequireAuthorization("SoloAdmin");
 
             // YO: ¿quién soy según mi token?
             g.MapGet("/yo", (ClaimsPrincipal user) => Results.Ok(new
@@ -32,7 +41,7 @@ namespace RestApi.Web
                 nombre = user.Identity?.Name,
                 rol = user.FindFirstValue("role")
             }))
-             .RequireAuthorization();
-        }   // fin de MapAuthEndpoints
+            .RequireAuthorization();
+        }
     }
 }

@@ -20,6 +20,12 @@ namespace RestApi.Datos
               .Include(p => p.Detalles)
               .FirstOrDefaultAsync(p => p.Id == id);
 
+        public async Task AgregarAsync(Pedido pedido)
+        {
+            await db.Pedidos.AddAsync(pedido);
+            await db.SaveChangesAsync();
+        }
+
         public Task GuardarCambiosAsync() =>
             db.SaveChangesAsync();
     }

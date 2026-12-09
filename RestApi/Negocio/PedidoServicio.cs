@@ -3,10 +3,63 @@ using RestApi.Entidades;
 
 namespace RestApi.Negocio
 {
-    public class PedidoServicio(IPedidoRepositorio repo)
+    public class PedidoServicio(
+        IPedidoRepositorio repo,
+        IPlatoRepositorio platoRepo,
+        IMesaRepositorio mesaRepo)
     {
         private static readonly string[] FlujoEstados =
             ["Pendiente", "Confirmado", "EnPreparacion", "Listo", "Entregado"];
+
+        public async Task<PedidoActivoDto> CrearAsync(CrearPedidoRequest r)
+        {
+            if (r.MesaId <= 0)
+                throw new ArgumentException("Debes seleccionar una mesa válida.");
+
+            if (r.Items is null || r.Items.Count == 0)
+                throw new ArgumentException("El pedido debe contener al menos un plato.");
+
+            var mesa = await mesaRepo.ObtenerPorIdAsync(r.MesaId)
+                ?? throw new KeyNotFoundException($"No existe la mesa {r.MesaId}.");
+
+            var detalles = new List<DetallePedido>();
+
+            foreach (var item in r.Items)
+            {
+                if (item.Cantidad <= 0)
+                    throw new ArgumentException("La cantidad de cada plato debe ser mayor a 0.");
+
+                var plato = await platoRepo.ObtenerPorIdAsync(item.PlatoId)
+                    ?? throw new KeyNotFoundException($"No existe el plato {item.PlatoId}.");
+
+                if (!plato.Disponible)
+                    throw new InvalidOperationException($"El plato '{plato.Nombre}' no está disponible.");
+
+                detalles.Add(new DetallePedido
+                {
+                    PlatoId = plato.Id,
+                    Cantidad = item.Cantidad,
+                    PrecioUnitario = plato.Precio
+                });
+            }
+
+            var pedido = new Pedido
+            {
+                MesaId = mesa.Id,
+                Fecha = DateTime.Now,
+                Estado = "Pendiente",
+                Detalles = detalles
+            };
+
+            await repo.AgregarAsync(pedido);
+
+            return new PedidoActivoDto(
+                Id: pedido.Id,
+                Mesa: mesa.Numero,
+                Estado: pedido.Estado,
+                Total: detalles.Sum(d => d.Cantidad * d.PrecioUnitario)
+            );
+        }
 
         public async Task<List<PedidoActivoDto>> ObtenerActivosAsync()
         {
