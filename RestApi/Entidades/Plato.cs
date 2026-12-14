@@ -1,6 +1,4 @@
-﻿
-
-namespace RestApi.Entidades
+﻿namespace RestApi.Entidades
 {
     public class Plato
     {
@@ -12,6 +10,8 @@ namespace RestApi.Entidades
         public int CategoriaId { get; set; }
 
         public bool Disponible { get; set; } = true;
+
+        public string? Imagen { get; set; }
 
         // Solo para mostrar: se llena con el JOIN a Categorias
         public string Categoria { get; set; } = "";

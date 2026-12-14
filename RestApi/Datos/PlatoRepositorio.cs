@@ -8,9 +8,9 @@ public class PlatoRepositorio(IConfiguration config) : IPlatoRepositorio
 {
     private readonly string _cn = config.GetConnectionString("Restaurante")!;
 
-    // El JOIN trae el nombre de la categoría en la misma consulta
+    // El JOIN trae el nombre de la categoría e Imagen en la misma consulta
     private const string SelectConCategoria = @"
-    SELECT p.Id, p.Nombre, p.Descripcion, p.Precio, p.CategoriaId, p.Disponible, c.Nombre
+    SELECT p.Id, p.Nombre, p.Descripcion, p.Precio, p.CategoriaId, p.Disponible, p.Imagen, c.Nombre
     FROM Platos p
     INNER JOIN Categorias c ON c.Id = p.CategoriaId";
 
@@ -29,14 +29,14 @@ public class PlatoRepositorio(IConfiguration config) : IPlatoRepositorio
         await using var cn = new SqlConnection(_cn);
         await cn.OpenAsync();
 
-        // Agregamos Disponible al INSERT
         await using var cmd = new SqlCommand(
-            "INSERT INTO Platos (Nombre, Descripcion, Precio, CategoriaId, Disponible) OUTPUT INSERTED.Id VALUES (@nombre, @desc, @precio, @cat, @disp)", cn);
+            "INSERT INTO Platos (Nombre, Descripcion, Precio, CategoriaId, Disponible, Imagen) OUTPUT INSERTED.Id VALUES (@nombre, @desc, @precio, @cat, @disp, @img)", cn);
         cmd.Parameters.AddWithValue("@nombre", p.Nombre);
         cmd.Parameters.AddWithValue("@desc", (object?)p.Descripcion ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@precio", p.Precio);
         cmd.Parameters.AddWithValue("@cat", p.CategoriaId);
-        cmd.Parameters.AddWithValue("@disp", p.Disponible); // Guardamos el estado enviado
+        cmd.Parameters.AddWithValue("@disp", p.Disponible);
+        cmd.Parameters.AddWithValue("@img", string.IsNullOrWhiteSpace(p.Imagen) ? DBNull.Value : p.Imagen.Trim());
 
         return (int)(await cmd.ExecuteScalarAsync())!;
     }
@@ -46,14 +46,14 @@ public class PlatoRepositorio(IConfiguration config) : IPlatoRepositorio
         await using var cn = new SqlConnection(_cn);
         await cn.OpenAsync();
 
-        // Agregamos Disponible = @disp al UPDATE
         await using var cmd = new SqlCommand(
-            "UPDATE Platos SET Nombre = @nombre, Descripcion = @desc, Precio = @precio, CategoriaId = @cat, Disponible = @disp WHERE Id = @id", cn);
+            "UPDATE Platos SET Nombre = @nombre, Descripcion = @desc, Precio = @precio, CategoriaId = @cat, Disponible = @disp, Imagen = @img WHERE Id = @id", cn);
         cmd.Parameters.AddWithValue("@nombre", p.Nombre);
         cmd.Parameters.AddWithValue("@desc", (object?)p.Descripcion ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@precio", p.Precio);
         cmd.Parameters.AddWithValue("@cat", p.CategoriaId);
-        cmd.Parameters.AddWithValue("@disp", p.Disponible); // Permite cambiar a true o false
+        cmd.Parameters.AddWithValue("@disp", p.Disponible);
+        cmd.Parameters.AddWithValue("@img", string.IsNullOrWhiteSpace(p.Imagen) ? DBNull.Value : p.Imagen.Trim());
         cmd.Parameters.AddWithValue("@id", p.Id);
 
         return await cmd.ExecuteNonQueryAsync();
@@ -66,10 +66,9 @@ public class PlatoRepositorio(IConfiguration config) : IPlatoRepositorio
         await using var cmd = new SqlCommand(
             "UPDATE Platos SET Disponible = 0 WHERE Id = @id AND Disponible = 1", cn);
         cmd.Parameters.AddWithValue("@id", id);
-        return await cmd.ExecuteNonQueryAsync(); // Retorna las filas afectadas
+        return await cmd.ExecuteNonQueryAsync();
     }
 
-    // Lee filas del SELECT con JOIN y las convierte en objetos Plato usando SQL Server
     private async Task<List<Plato>> LeerAsync(string sql, params (string nombre, object valor)[] parametros)
     {
         var lista = new List<Plato>();
@@ -91,7 +90,8 @@ public class PlatoRepositorio(IConfiguration config) : IPlatoRepositorio
                 Precio = dr.GetDecimal(3),
                 CategoriaId = dr.GetInt32(4),
                 Disponible = dr.GetBoolean(5),
-                Categoria = dr.IsDBNull(6) ? "" : dr.GetString(6)
+                Imagen = dr.IsDBNull(6) ? null : dr.GetString(6),
+                Categoria = dr.IsDBNull(7) ? "" : dr.GetString(7)
             });
         }
         return lista;
