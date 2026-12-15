@@ -19,7 +19,7 @@ namespace RestApi.Negocio
 
             var (token, expira) = tokens.Crear(u);
             return new LoginRespuesta(token, expira,
-                new UsuarioDto(u.Id, u.Nombre, u.Correo, u.Rol));
+                new UsuarioDto(u.Id, u.Nombre, u.Correo, u.Rol, u.Activo));
         }
 
         public async Task<LoginRespuesta> RegistrarClienteAsync(RegistroClienteRequest r)

@@ -6,8 +6,11 @@ namespace RestApi.Datos
     public interface IUsuarioRepositorio
     {
         Task<List<Usuario>> ListarAsync();
+        Task<Usuario?> ObtenerPorIdAsync(int id);
         Task<Usuario?> ObtenerPorCorreoAsync(string correo);
         Task<bool> ExisteCorreoAsync(string correo);
+        Task<bool> ExisteCorreoAsync(string correo, int idExcluir);
         Task AgregarAsync(Usuario u);
+        Task ActualizarAsync(Usuario u);
     }
 }

@@ -21,6 +21,16 @@ namespace RestApi.Web
                     var u = await s.RegistrarAsync(r);
                     return Results.Created($"/usuarios/{u.Id}", u);
                 }));
+
+            // PUT /usuarios/{id} → 200, 400, 404 o 409
+            g.MapPut("/{id:int}", (int id, ActualizarUsuarioRequest req, UsuarioServicio s) =>
+                Respuesta.Manejar(async () =>
+                    Results.Ok(await s.ActualizarAsync(id, req))));
+
+            // PATCH /usuarios/{id}/estado → 200 o 404
+            g.MapPatch("/{id:int}/estado", (int id, CambiarEstadoUsuarioRequest req, UsuarioServicio s) =>
+                Respuesta.Manejar(async () =>
+                    Results.Ok(await s.CambiarEstadoAsync(id, req.Activo))));
         }
     }
 }
