@@ -41,3 +41,55 @@ FROM (VALUES
     (6, 4)
 ) AS v(Numero, Capacidad)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.Mesas m WHERE m.Numero = v.Numero);
+
+
+---nuevos platos y categorias 
+-- 1. AGREGAR 2 CATEGORÍAS NUEVAS (SIN DUPLICAR LAS EXISTENTES)
+
+INSERT INTO dbo.Categorias (Nombre)
+SELECT v.Nombre
+FROM (VALUES
+    ('Entradas y Picadas'),
+    ('Desayunos')
+) AS v(Nombre)
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Categorias c WHERE c.Nombre = v.Nombre);
+
+-- 2. AGREGAR 8 PLATOS NUEVOS ENLAZADOS A SUS CATEGORÍAS (SIN DUPLICAR)
+INSERT INTO dbo.Platos (Nombre, Descripcion, Precio, CategoriaId, Disponible, Imagen)
+SELECT v.Nombre, v.Descripcion, v.Precio, c.Id, 1, v.Imagen
+FROM (VALUES
+    ('Caldo de gallina', 'Sopa criolla de gallina de campo con papas, zanahoria y cilantro fresco.', 5.50, 'Sopas', '/platos/caldo-gallina.jpg'),
+    ('Yahuarlocro', 'Locro tradicional de papa con menudencias, aguacate, tomate y cebolla.', 6.00, 'Sopas', '/platos/yahuarlocro.jpg'),
+    ('Churrasco ecuatoriano', 'Filete de res a la plancha con huevo frito, arroz, papas fritas, aguacate y curtido.', 7.50, 'Platos fuertes', '/platos/churrasco.jpg'),
+    ('Ceviche de camarón', 'Camarones frescos curtidos en limón y naranja con cebolla paiteña, tomate y chifles.', 8.50, 'Platos fuertes', '/platos/ceviche-camaron.jpg'),
+    ('Colada morada', 'Bebida tradicional andina de harina de maíz negro, mortiño, mora y especias dulces.', 2.50, 'Bebidas', '/platos/colada-morada.jpg'),
+    ('Tres leches', 'Bizcocho esponjoso bañado en mezcla de tres leches con crema chantilly y canela.', 3.50, 'Postres Tradicionales', '/platos/tres-leches.jpg'),
+    ('Empanadas de viento', 'Empanadas crujientes rellenas de queso fresco espolvoreadas con azúcar.', 3.00, 'Entradas y Picadas', '/platos/empanadas-viento.jpg'),
+    ('Bolón de verde con queso', 'Masa de plátano verde majado y dorado relleno de queso manaba, acompañado de café.', 4.25, 'Desayunos', '/platos/bolon-verde.jpg')
+) AS v(Nombre, Descripcion, Precio, CategoriaNombre, Imagen)
+INNER JOIN dbo.Categorias c ON c.Nombre = v.CategoriaNombre
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Platos p WHERE p.Nombre = v.Nombre);
+
+
+
+-- 1. ASEGURAR QUE EXISTAN LAS CATEGORÍAS (SIN DUPLICAR)
+INSERT INTO dbo.Categorias (Nombre)
+SELECT v.Nombre
+FROM (VALUES
+    ('Entradas y Picadas'),
+    ('Desayunos')
+) AS v(Nombre)
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Categorias c WHERE c.Nombre = v.Nombre);
+
+-- 2. AGREGAR LOS 5 PLATOS NUEVOS (2 ENTRADAS Y 3 DESAYUNOS) SIN DUPLICAR
+INSERT INTO dbo.Platos (Nombre, Descripcion, Precio, CategoriaId, Disponible, Imagen)
+SELECT v.Nombre, v.Descripcion, v.Precio, c.Id, 1, v.Imagen
+FROM (VALUES
+    ('Llapingachos con chorizo', 'Tortillas doradas de papa con queso acompañadas de chorizo ambateño, huevo y curtido.', 4.50, 'Entradas y Picadas', '/platos/llapingachos.jpg'),
+    ('Patacones con queso', 'Rodajas crujientes de plátano verde frito cubiertas con queso fresco rallado.', 3.25, 'Entradas y Picadas', '/platos/patacones-queso.jpg'),
+    ('Tigrillo con huevo frito', 'Plátano verde majado revuelto con huevo, queso manaba y chicharrón crocante.', 4.75, 'Desayunos', '/platos/tigrillo.jpg'),
+    ('Mote pillo', 'Mote cocido salteado con huevo revuelto, cebolla blanca, achiote y queso fresco.', 4.00, 'Desayunos', '/platos/mote-pillo.jpg'),
+    ('Humita con café pasado', 'Tamal tierno de choclo molido con queso cocido al vapor, servido con café pasado.', 3.50, 'Desayunos', '/platos/humita-cafe.jpg')
+) AS v(Nombre, Descripcion, Precio, CategoriaNombre, Imagen)
+INNER JOIN dbo.Categorias c ON c.Nombre = v.CategoriaNombre
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Platos p WHERE p.Nombre = v.Nombre);
